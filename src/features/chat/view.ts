@@ -9,7 +9,8 @@ import type VaultAgentsPlugin from "../../main";
 import type { AgentProvider } from "../../core/provider";
 import type { EngineType, FinishInfo } from "../../core/types";
 import { StatsModal, confirmAutoApproveModal } from "../../shared/modals";
-import { CONDUIT_ICON_ID, renderConduitColorLogo } from "../../shared/agentIcons";
+import { CONDUIT_ICON_ID } from "../../shared/agentIcons";
+import { WelcomeHub, resolveAgentAccent } from "./welcomeHub";
 import { redact } from "../../core/redact";
 import type { SessionStats, TurnContext } from "./types";
 import {
@@ -46,6 +47,7 @@ export class ChatView extends ItemView {
   private messagesEl!: HTMLElement;
   private inputEl!: HTMLTextAreaElement;
   private contextBar!: HTMLElement;
+  private contextPillBar!: HTMLElement;
   private contextLabelEl!: HTMLElement;
   private contextClearBtn!: HTMLButtonElement;
   private sessionSelect!: HTMLSelectElement;
@@ -79,6 +81,7 @@ export class ChatView extends ItemView {
   private contextBaseInput = 0;
   private contextRunInput = 0;
   private activeBubble: AssistantBubble | null = null;
+  private welcomeHub: WelcomeHub | null = null;
   private sessionRenderComponent: Component | null = null;
   private autoScrollEnabled = true;
   private autoApproveHintShown = false;
@@ -187,12 +190,13 @@ export class ChatView extends ItemView {
     container.empty();
     container.addClass("opencode-chat");
 
+    this.buildContextBar(container);
     this.messagesEl = container.createDiv({ cls: "opencode-messages" });
     this.autoScrollEnabled = true;
     this.messagesEl.addEventListener("scroll", () => {
       this.autoScrollEnabled = this.isNearBottom();
     });
-    this.buildContextBar(container);
+    this.buildContextPillBar(container);
     this.attachmentManager = new AttachmentManager(
       container,
       this.app,
@@ -246,6 +250,7 @@ export class ChatView extends ItemView {
     }
     this.activeBubble?.dispose();
     this.activeBubble = null;
+    this.clearWelcome();
     if (this.sessionRenderComponent) {
       this.removeChild(this.sessionRenderComponent);
       this.sessionRenderComponent = null;
@@ -278,6 +283,7 @@ export class ChatView extends ItemView {
     this.viewSession = "";
     this.plugin.settings.sessionId = "";
     this.attachmentManager?.clear();
+    this.contentEl.removeClass("va-composer-typing");
     if (persist) void this.plugin.saveSettings(false);
     void this.populateSessionSelect();
     this.loadHistoryForSession("");
@@ -290,25 +296,6 @@ export class ChatView extends ItemView {
 
   private buildContextBar(container: HTMLElement): void {
     this.contextBar = container.createDiv({ cls: "opencode-context-bar" });
-
-    this.contextLabelEl = this.contextBar.createSpan({
-      cls: "opencode-context-label",
-    });
-    this.contextClearBtn = this.contextBar.createEl("button", {
-      cls: "opencode-icon-btn hidden",
-      attr: {
-        type: "button",
-        title: this.plugin.t("Remove the attached context"),
-        "aria-label": this.plugin.t("Remove the attached context"),
-      },
-    });
-    setIcon(this.contextClearBtn, "x");
-    this.contextClearBtn.addEventListener("click", () => {
-      this.context = null;
-      this.updateContextBar();
-    });
-
-    this.contextBar.createSpan({ cls: "opencode-context-spacer" });
 
     this.sessionSelect = this.contextBar.createEl("select", {
       cls: "opencode-session-select",
@@ -331,7 +318,9 @@ export class ChatView extends ItemView {
       this.updateSessionBtnStates();
     });
 
-    this.pinBtn = this.contextBar.createEl("button", {
+    const actions = this.contextBar.createDiv({ cls: "va-top-actions" });
+
+    this.pinBtn = actions.createEl("button", {
       cls: "opencode-icon-btn",
       attr: {
         type: "button",
@@ -342,7 +331,7 @@ export class ChatView extends ItemView {
     setIcon(this.pinBtn, "pin");
     this.pinBtn.addEventListener("click", () => this.togglePin());
 
-    this.renameBtn = this.contextBar.createEl("button", {
+    this.renameBtn = actions.createEl("button", {
       cls: "opencode-icon-btn",
       attr: {
         type: "button",
@@ -355,7 +344,7 @@ export class ChatView extends ItemView {
       this.renameCurrentSession()
     );
 
-    this.deleteBtn = this.contextBar.createEl("button", {
+    this.deleteBtn = actions.createEl("button", {
       cls: "opencode-icon-btn",
       attr: {
         type: "button",
@@ -368,7 +357,9 @@ export class ChatView extends ItemView {
       this.deleteCurrentSession()
     );
 
-    const statsBtn = this.contextBar.createEl("button", {
+    actions.createSpan({ cls: "va-top-divider", attr: { "aria-hidden": "true" } });
+
+    const statsBtn = actions.createEl("button", {
       cls: "opencode-icon-btn",
       attr: {
         type: "button",
@@ -381,7 +372,7 @@ export class ChatView extends ItemView {
       new StatsModal(this.app, this.plugin, this.sessionEngine()).open()
     );
 
-    this.autoApproveBtn = this.contextBar.createEl("button", {
+    this.autoApproveBtn = actions.createEl("button", {
       cls: "opencode-icon-btn",
       attr: { type: "button" },
     });
@@ -389,29 +380,29 @@ export class ChatView extends ItemView {
       this.toggleAutoApprove()
     );
     this.updateAutoApproveBtn();
+  }
 
-    const attachBtn = this.contextBar.createEl("button", {
-      cls: "opencode-add-note-btn",
+  private buildContextPillBar(container: HTMLElement): void {
+    this.contextPillBar = container.createDiv({
+      cls: "va-context-pill-bar hidden",
+    });
+    const pill = this.contextPillBar.createDiv({ cls: "va-context-pill" });
+    const iconEl = pill.createSpan({ cls: "opencode-attachment-icon" });
+    setIcon(iconEl, "file-text");
+    this.contextLabelEl = pill.createSpan({ cls: "opencode-context-label" });
+    this.contextClearBtn = pill.createEl("button", {
+      cls: "opencode-icon-btn hidden",
       attr: {
         type: "button",
-        "aria-label": this.plugin.t("Attach file"),
+        title: this.plugin.t("Remove the attached context"),
+        "aria-label": this.plugin.t("Remove the attached context"),
       },
     });
-    const attachIcon = attachBtn.createSpan({ cls: "opencode-btn-icon" });
-    setIcon(attachIcon, "paperclip");
-    attachBtn.createSpan({ text: this.plugin.t("Attach file") });
-    attachBtn.addEventListener("click", () =>
-      this.attachmentManager.openFilePicker()
-    );
-
-    const add = this.contextBar.createEl("button", {
-      cls: "opencode-add-note-btn",
+    setIcon(this.contextClearBtn, "x");
+    this.contextClearBtn.addEventListener("click", () => {
+      this.context = null;
+      this.updateContextBar();
     });
-    const addIcon = add.createSpan({ cls: "opencode-btn-icon" });
-    setIcon(addIcon, "file-plus");
-    add.createSpan({ text: this.plugin.t("Current note") });
-    add.addEventListener("click", () => void this.attachCurrentNote());
-
     this.updateContextBar();
   }
 
@@ -459,15 +450,16 @@ export class ChatView extends ItemView {
   }
 
   private updateContextBar(): void {
+    if (!this.contextPillBar) return;
     if (this.context) {
       this.contextLabelEl.setText(
         `${this.plugin.t("Context:")} ${this.context.label}`
       );
-      this.contextLabelEl.show();
+      this.contextPillBar.removeClass("hidden");
       this.contextClearBtn.removeClass("hidden");
     } else {
       this.contextLabelEl.setText("");
-      this.contextLabelEl.hide();
+      this.contextPillBar.addClass("hidden");
       this.contextClearBtn.addClass("hidden");
     }
   }
@@ -485,7 +477,14 @@ export class ChatView extends ItemView {
       if (this.viewSession) {
         void this.refreshContext();
       } else if (this.isShowingWelcomeOnly()) {
-        this.loadHistoryForSession("");
+        if (
+          this.welcomeHub &&
+          this.welcomeHub.registeredCount === this.plugin.registry.getAll().length
+        ) {
+          this.welcomeHub.syncState(engine);
+        } else {
+          this.loadHistoryForSession("");
+        }
       }
     }
   }
@@ -602,13 +601,23 @@ export class ChatView extends ItemView {
   }
 
   private buildStatsBar(container: HTMLElement): void {
-    this.statsBar = container.createDiv({ cls: "opencode-stats-bar" });
+    this.statsBar = container.createDiv({ cls: "opencode-stats-bar hidden" });
     const ctx = this.statsBar.createSpan({ cls: "opencode-context" });
     const track = ctx.createSpan({ cls: "opencode-context-track" });
     this.contextFillEl = track.createSpan({ cls: "opencode-context-fill" });
     this.contextEl = ctx.createSpan({ cls: "opencode-context-text" });
     this.updateContextUsage();
     this.updateStatsBar();
+  }
+
+  private updateStatsBarVisibility(): void {
+    if (!this.statsBar) return;
+    const hideOnEmpty =
+      this.isShowingWelcomeOnly() &&
+      !this.viewSession &&
+      this.stats.total === 0 &&
+      this.contextLimit === 0;
+    this.statsBar.toggleClass("hidden", hideOnEmpty);
   }
 
   private updateStatsBar(): void {
@@ -625,6 +634,7 @@ export class ChatView extends ItemView {
       ),
       cls: "opencode-stats-text",
     });
+    this.updateStatsBarVisibility();
   }
 
   private updateContextUsage(): void {
@@ -643,6 +653,7 @@ export class ChatView extends ItemView {
     this.contextEl.setText(
       `${this.plugin.t("Context:")} ${pct}% (${usedK}K / ${limitK}K)`
     );
+    this.updateStatsBarVisibility();
   }
 
   private async refreshContext(): Promise<void> {
@@ -719,11 +730,12 @@ export class ChatView extends ItemView {
 
   private buildInputArea(container: HTMLElement): void {
     const inputArea = container.createDiv({ cls: "opencode-input-area" });
+    const composerBox = inputArea.createDiv({ cls: "va-composer-box" });
 
     const placeholderKey =
       "Type a message for the agent... " +
       "(Enter to send, Shift+Enter for a new line)";
-    this.inputEl = inputArea.createEl("textarea", {
+    this.inputEl = composerBox.createEl("textarea", {
       cls: "opencode-input",
       attr: { placeholder: this.plugin.t(placeholderKey) },
     });
@@ -757,11 +769,50 @@ export class ChatView extends ItemView {
     this.inputEl.addEventListener("input", () => {
       this.autoResizeInput();
       this.suggestPopup.onInputChange();
+      this.contentEl.toggleClass(
+        "va-composer-typing",
+        this.inputEl.value.trim().length > 0
+      );
+    });
+    this.inputEl.addEventListener("focus", () => {
+      this.contentEl.addClass("va-composer-focused");
+    });
+    this.inputEl.addEventListener("blur", () => {
+      this.contentEl.removeClass("va-composer-focused");
     });
 
-    const buttons = inputArea.createDiv({ cls: "opencode-buttons" });
+    const buttons = composerBox.createDiv({ cls: "opencode-buttons" });
     const selectorGroup = buttons.createDiv({
       cls: "opencode-selector-group",
+    });
+
+    const attachBtn = selectorGroup.createEl("button", {
+      cls: "opencode-icon-btn",
+      attr: {
+        type: "button",
+        title: this.plugin.t("Attach file"),
+        "aria-label": this.plugin.t("Attach file"),
+      },
+    });
+    setIcon(attachBtn, "paperclip");
+    attachBtn.addEventListener("click", () =>
+      this.attachmentManager.openFilePicker()
+    );
+
+    const addNoteBtn = selectorGroup.createEl("button", {
+      cls: "opencode-icon-btn",
+      attr: {
+        type: "button",
+        title: this.plugin.t("Use the current note as context"),
+        "aria-label": this.plugin.t("Use the current note as context"),
+      },
+    });
+    setIcon(addNoteBtn, "file-plus");
+    addNoteBtn.addEventListener("click", () => void this.attachCurrentNote());
+
+    selectorGroup.createSpan({
+      cls: "va-composer-div",
+      attr: { "aria-hidden": "true" },
     });
 
     this.agentBtn = selectorGroup.createEl("button", {
@@ -788,26 +839,36 @@ export class ChatView extends ItemView {
 
     this.sendBtn = buttons.createEl("button", {
       cls: "opencode-send-btn",
-      attr: { type: "button", "aria-label": this.plugin.t("Send") },
+      attr: {
+        type: "button",
+        title: this.plugin.t("Send"),
+        "aria-label": this.plugin.t("Send"),
+      },
     });
     const sendIcon = this.sendBtn.createSpan({ cls: "opencode-btn-icon" });
-    setIcon(sendIcon, "send");
-    this.sendBtn.createSpan({ text: this.plugin.t("Send") });
+    setIcon(sendIcon, "arrow-up");
     this.sendBtn.addEventListener("click", () => void this.send());
 
     this.stopBtn = buttons.createEl("button", {
       cls: "opencode-stop-btn",
-      attr: { type: "button", "aria-label": this.plugin.t("Stop") },
+      attr: {
+        type: "button",
+        title: this.plugin.t("Stop"),
+        "aria-label": this.plugin.t("Stop"),
+      },
     });
     const stopIcon = this.stopBtn.createSpan({ cls: "opencode-btn-icon" });
     setIcon(stopIcon, "square");
-    this.stopBtn.createSpan({ text: this.plugin.t("Stop") });
     this.stopBtn.addClass("hidden");
     this.stopBtn.addEventListener("click", () => this.turnRunner.requestStop());
   }
 
   private updateModelBtn(): void {
     const engine = this.sessionEngine();
+    this.contentEl.style.setProperty(
+      "--va-active-accent",
+      resolveAgentAccent(engine)
+    );
     updateSelectorButtons(
       {
         agentBtn: this.agentBtn,
@@ -818,6 +879,7 @@ export class ChatView extends ItemView {
       engine,
       this.engineLabel(engine)
     );
+    this.welcomeHub?.syncState(engine);
   }
 
   private openEffortMenu(ev: MouseEvent): void {
@@ -844,7 +906,14 @@ export class ChatView extends ItemView {
             if (this.sessionSelect) this.sessionSelect.value = "";
             this.updateSessionBtnStates();
           }
-          this.loadHistoryForSession("");
+          if (this.isShowingWelcomeOnly() && this.welcomeHub) {
+            const nextEngine = this.sessionEngine();
+            this.lastEngineModelKey = `${nextEngine}\0${this.activeModelFor(nextEngine)}`;
+            this.updateModelBtn();
+            this.updateStatsBar();
+          } else {
+            this.loadHistoryForSession("");
+          }
           void this.plugin.saveSettings();
           void this.populateSessionSelect();
           this.warmActiveModelCatalog();
@@ -905,50 +974,66 @@ export class ChatView extends ItemView {
     );
   }
 
-  private addWelcome(): void {
-    const card = this.messagesEl.createDiv({
-      cls: "opencode-welcome va-welcome-card",
-    });
+  private clearWelcome(): void {
+    this.welcomeHub?.destroy();
+    this.welcomeHub = null;
+    this.messagesEl?.removeClass("va-empty-chat");
+  }
 
-    const logoEl = card.createDiv({ cls: "va-welcome-logo" });
-    renderConduitColorLogo(logoEl);
-
-    card.createDiv({ text: "Conduit", cls: "va-welcome-title" });
-    card.createDiv({
-      text: this.plugin.t(
-        "Connect local AI CLI agents directly to your notes."
-      ),
-      cls: "va-welcome-desc",
-    });
-
-    const hints = card.createDiv({ cls: "va-welcome-hints" });
-    const shortcuts: Array<{ trigger: string; label: string }> = [
-      { trigger: "/", label: this.plugin.t("Commands") },
-      { trigger: "@", label: this.plugin.t("Attach file") },
-      { trigger: "!", label: this.plugin.t("Quick actions") },
-    ];
-    for (const s of shortcuts) {
-      const btn = hints.createEl("button", {
-        cls: "va-welcome-hint-chip",
-        attr: { type: "button" },
-      });
-      btn.createSpan({ text: s.trigger, cls: "va-welcome-hint-key" });
-      btn.createSpan({ text: s.label, cls: "va-welcome-hint-label" });
-      btn.addEventListener("click", () => {
-        if (!this.inputEl || this.isBusy()) return;
-        this.inputEl.value = s.trigger;
-        this.inputEl.focus();
-        this.inputEl.setSelectionRange(s.trigger.length, s.trigger.length);
-        this.autoResizeInput();
-        this.suggestPopup?.onInputChange();
-      });
+  private selectEngineFromHub(engine: EngineType): void {
+    if (this.isBusy()) {
+      new Notice(this.plugin.t("There is already a request in progress."));
+      return;
     }
+    const provider = this.plugin.registry.get(engine);
+    const available = provider?.isAvailable ? provider.isAvailable() : true;
+    const engineChanged = engine !== this.sessionEngine();
+
+    this.plugin.settings.engine = engine;
+    if (engineChanged) {
+      if (this.viewSession) {
+        this.viewSession = "";
+        this.plugin.settings.sessionId = "";
+        if (this.sessionSelect) this.sessionSelect.value = "";
+        this.updateSessionBtnStates();
+      }
+      this.lastEngineModelKey = `${engine}\0${this.activeModelFor(engine)}`;
+      this.updateModelBtn();
+      this.updateStatsBar();
+      void this.plugin.saveSettings();
+      void this.populateSessionSelect();
+      this.warmActiveModelCatalog();
+    } else {
+      this.welcomeHub?.syncState(engine);
+    }
+
+    if (!available) {
+      const name = this.plugin.t(provider?.descriptor.shortName || engine);
+      new Notice(
+        `${name}: ${this.plugin.t("CLI not found on PATH (configure in Settings)")}`
+      );
+    }
+  }
+
+  private addWelcome(): void {
+    this.clearWelcome();
+    this.messagesEl.addClass("va-empty-chat");
+    this.welcomeHub = new WelcomeHub(
+      this.messagesEl,
+      this.plugin,
+      this.sessionEngine(),
+      {
+        onSelectEngine: (engine) => this.selectEngineFromHub(engine),
+      }
+    );
+    this.updateStatsBarVisibility();
   }
 
   private async send(): Promise<void> {
     const raw = this.inputEl.value.trim();
     if (!raw || this.isBusy()) return;
     this.inputEl.value = "";
+    this.contentEl.removeClass("va-composer-typing");
     this.autoResizeInput();
     await this.dispatchPrompt(raw);
   }
@@ -1017,6 +1102,7 @@ export class ChatView extends ItemView {
   }
 
   private addUserMessage(text: string, ctxLabel?: string): void {
+    this.clearWelcome();
     renderUserBubble(
       this.messagesEl,
       text,
@@ -1024,6 +1110,7 @@ export class ChatView extends ItemView {
       (s) => this.plugin.t(s),
       (t) => this.copyText(t)
     );
+    this.updateStatsBarVisibility();
     this.scrollToBottom();
   }
 
@@ -1089,6 +1176,7 @@ export class ChatView extends ItemView {
   loadHistoryForSession(sessionId: string): void {
     this.activeBubble?.dispose();
     this.activeBubble = null;
+    this.clearWelcome();
     const renderComp = this.resetSessionRenderComponent();
     this.messagesEl.empty();
     this.autoScrollEnabled = true;

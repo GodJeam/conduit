@@ -18,6 +18,20 @@ export const AGENT_ICON_IDS = {
   codex: "va-agent-codex",
 } as const;
 
+export const AGENT_ACCENT_COLORS: Record<string, string> = {
+  antigravity: "#3B82F6",
+  opencode: "#8E8E98",
+  codex: "#5B7CFF",
+  hermes: "#9E8CFC",
+  pi: "#E8AE42",
+};
+
+const CODEX_CLOUD_PATH =
+  "M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z";
+
+const CODEX_PROMPT_PATH =
+  "M7.282 8.307a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z";
+
 export const AGENT_ICON_SVGS: Record<string, string> = {
   // Official Google Antigravity 4-color gradient fallback for addIcon (Obsidian 100x100 canvas)
   [AGENT_ICON_IDS.antigravity]:
@@ -52,11 +66,16 @@ export const AGENT_ICON_SVGS: Record<string, string> = {
     '<path fill="#F1BE58" d="M517.36 400H634.72V634.72H517.36Z"/>' +
     '</g>',
 
-  // Official OpenAI Codex blossom mark in white on OpenAI brand #10A37F tile (24x24 scaled inside 100x100 canvas)
+  // Official OpenAI Codex cloud mark with periwinkle-to-cobalt gradient and white >_ prompt (24x24 scaled to 100x100)
   [AGENT_ICON_IDS.codex]:
-    '<rect x="4" y="4" width="92" height="92" rx="20" fill="#10A37F" stroke="#000000" stroke-opacity="0.14" stroke-width="2"/>' +
-    '<g transform="translate(14 14) scale(3)" fill="#FFFFFF" stroke="none">' +
-    '<path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z"/>' +
+    '<defs><linearGradient id="va-codex-grad" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="12" y2="24">' +
+    '<stop offset="0%" stop-color="#B1A7FF"/>' +
+    '<stop offset="50%" stop-color="#7A9DFF"/>' +
+    '<stop offset="100%" stop-color="#3941FF"/>' +
+    '</linearGradient></defs>' +
+    '<g transform="translate(6 6) scale(3.6667)" fill="none" stroke="none">' +
+    `<path d="${CODEX_CLOUD_PATH}" fill="url(#va-codex-grad)" fill-rule="evenodd"/>` +
+    `<path d="${CODEX_PROMPT_PATH}" fill="#FFFFFF"/>` +
     '</g>',
 };
 
@@ -102,10 +121,39 @@ function buildAntigravityColorSvg(): string {
   );
 }
 
+/** Generate the official OpenAI Codex cloud SVG with a unique per-instance gradient ID. */
+function buildCodexColorSvg(): string {
+  const uid = ++svgUid;
+  const g = `va-cdx-${uid}-g`;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="none" class="va-agent-svg">` +
+    `<defs><linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="12" y2="24">` +
+    `<stop offset="0%" stop-color="#B1A7FF"/>` +
+    `<stop offset="50%" stop-color="#7A9DFF"/>` +
+    `<stop offset="100%" stop-color="#3941FF"/>` +
+    `</linearGradient></defs>` +
+    `<path d="${CODEX_CLOUD_PATH}" fill="url(#${g})" fill-rule="evenodd"/>` +
+    `<path d="${CODEX_PROMPT_PATH}" fill="#FFFFFF"/>` +
+    `</svg>`
+  );
+}
+
 /** Generate the official full-color Conduit V2 SVG with per-instance gradient IDs. */
-export function buildConduitColorSvg(): string {
+export function buildConduitColorSvg(options?: { animated?: boolean }): string {
   const uid = ++svgUid;
   const p = `va-cd-${uid}`;
+  const animated = Boolean(options?.animated);
+  const clipDef = animated
+    ? `<clipPath id="${p}-clip-m"><polygon points="121.00,247.50 307.58,247.50 307.58,264.50 121.00,264.50"/></clipPath>`
+    : "";
+  const pulseLayer = animated
+    ? `<g clip-path="url(#${p}-clip-m)"><path class="va-cd-pulse" d="M 121.00 256.00 L 307.58 256.00" stroke="#FFFFFF" stroke-width="22"/></g>`
+    : "";
+  const corePolys =
+    `<polygon points="293.58,256.00 331.68,190.00 341.68,256.00" fill="#D6C7FF"/>` +
+    `<polygon points="331.68,190.00 446.00,256.00 341.68,256.00" fill="url(#${p}-core-top)"/>` +
+    `<polygon points="293.58,256.00 341.68,256.00 331.68,322.00" fill="#8B6BF0"/>` +
+    `<polygon points="341.68,256.00 446.00,256.00 331.68,322.00" fill="url(#${p}-core-bot)"/>`;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" stroke="none" class="va-conduit-logo-svg">` +
     `<defs>` +
@@ -115,10 +163,12 @@ export function buildConduitColorSvg(): string {
     `<linearGradient id="${p}-bot" gradientUnits="userSpaceOnUse" x1="144" y1="432" x2="348" y2="432"><stop offset="0%" stop-color="#1E1A33"/><stop offset="100%" stop-color="#302A4F"/></linearGradient>` +
     `<linearGradient id="${p}-core-top" gradientUnits="userSpaceOnUse" x1="290" y1="190" x2="446" y2="256"><stop offset="0%" stop-color="#B9A3FF"/><stop offset="100%" stop-color="#8B6BF5"/></linearGradient>` +
     `<linearGradient id="${p}-core-bot" gradientUnits="userSpaceOnUse" x1="290" y1="256" x2="446" y2="322"><stop offset="0%" stop-color="#7552E6"/><stop offset="100%" stop-color="#5233BD"/></linearGradient>` +
+    clipDef +
     `</defs>` +
     `<polygon points="187.66,140.55 232.66,218.50 325.23,218.50 316.57,233.50 224.00,233.50 179.00,155.55" fill="#8C6FF0"/>` +
     `<polygon points="121.00,247.50 307.58,247.50 307.58,264.50 121.00,264.50" fill="#B29CFF"/>` +
     `<polygon points="187.66,371.45 232.66,293.50 325.23,293.50 316.57,278.50 224.00,278.50 179.00,356.45" fill="#694AD4"/>` +
+    pulseLayer +
     `<polygon points="428.00,217.89 348.00,79.33 144.00,79.33 42.00,256.00 144.00,432.67 348.00,432.67 428.00,294.11 305.00,365.12 307.00,361.66 185.00,361.66 124.00,256.00 185.00,150.34 307.00,150.34 305.00,146.88" fill="#352F54"/>` +
     `<polygon points="428.00,217.89 348.00,79.33 314.00,138.22 326.00,159.01" fill="#4A4270"/>` +
     `<polygon points="348.00,79.33 144.00,79.33 178.00,138.22 314.00,138.22" fill="url(#${p}-top)"/>` +
@@ -132,18 +182,21 @@ export function buildConduitColorSvg(): string {
     `<polygon points="110.00,256.00 178.00,373.78 185.00,361.66 124.00,256.00" fill="#494070"/>` +
     `<polygon points="178.00,373.78 314.00,373.78 307.00,361.66 185.00,361.66" fill="#594F87"/>` +
     `<polygon points="314.00,373.78 326.00,352.99 305.00,365.12 307.00,361.66" fill="#4F467A"/>` +
-    `<polygon points="293.58,256.00 331.68,190.00 341.68,256.00" fill="#D6C7FF"/>` +
-    `<polygon points="331.68,190.00 446.00,256.00 341.68,256.00" fill="url(#${p}-core-top)"/>` +
-    `<polygon points="293.58,256.00 341.68,256.00 331.68,322.00" fill="#8B6BF0"/>` +
-    `<polygon points="341.68,256.00 446.00,256.00 331.68,322.00" fill="url(#${p}-core-bot)"/>` +
+    (animated ? `<g class="va-cd-core">${corePolys}</g>` : corePolys) +
     `</svg>`
   );
 }
 
 /** Render the official full-color Conduit logo directly via DOMParser (falling back to monochrome icon). */
-export function renderConduitColorLogo(container: HTMLElement): void {
+export function renderConduitColorLogo(
+  container: HTMLElement,
+  options?: { animated?: boolean }
+): void {
   if (typeof DOMParser !== "undefined") {
-    const doc = new DOMParser().parseFromString(buildConduitColorSvg(), "image/svg+xml");
+    const doc = new DOMParser().parseFromString(
+      buildConduitColorSvg(options),
+      "image/svg+xml"
+    );
     const root = doc.documentElement;
     if (root && root.tagName.toLowerCase() === "svg" && !doc.querySelector("parsererror")) {
       while (container.firstChild) {
@@ -163,6 +216,9 @@ export function renderConduitColorLogo(container: HTMLElement): void {
 export function buildAgentSvgMarkup(iconId: string): string | null {
   if (iconId === AGENT_ICON_IDS.antigravity) {
     return buildAntigravityColorSvg();
+  }
+  if (iconId === AGENT_ICON_IDS.codex) {
+    return buildCodexColorSvg();
   }
   const inner = AGENT_ICON_SVGS[iconId];
   if (!inner) return null;

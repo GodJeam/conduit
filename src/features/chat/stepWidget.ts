@@ -122,11 +122,16 @@ export class StepManager {
 
     if (step.state === "running") {
       if (existing) return;
+      const { icon: runningIcon } = formatToolAction(
+        step.tool,
+        step.title,
+        this.t
+      );
       const row = this.containerEl.createDiv({
         cls: "opencode-step opencode-step--running",
       });
       const icon = row.createSpan({ cls: "opencode-step-icon" });
-      icon.createDiv({ cls: "opencode-step-spinner" });
+      setIcon(icon, runningIcon);
       const main = row.createDiv({ cls: "opencode-step-main" });
       const header = main.createDiv({ cls: "opencode-step-header" });
       const titleEl = header.createDiv({ cls: "opencode-step-title" });
