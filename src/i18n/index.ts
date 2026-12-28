@@ -126,6 +126,9 @@ export const IT_TRANSLATIONS = {
     "Connette gli agenti AI CLI locali direttamente alle tue note.",
   "Commands": "Comandi",
   "Quick actions": "Azioni rapide",
+  "Ready with": "Pronto con",
+  "CLI not found on PATH (configure in Settings)":
+    "CLI non trovata nel PATH (configura nelle Impostazioni)",
   "Error": "Errore",
   "Copy text": "Copia testo",
   "Text copied.": "Testo copiato.",

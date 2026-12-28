@@ -46,7 +46,6 @@ export function renderUserBubble(
   const row = container.createDiv({
     cls: "opencode-message opencode-message--user",
   });
-  metaWithCopy(row, t("You"), () => text, onCopy, t("Copy text"), "user");
   if (ctxLabel) {
     const ctxHint = row.createDiv({ cls: "opencode-context-hint" });
     const ctxIcon = ctxHint.createSpan({ cls: "opencode-context-hint-icon" });
@@ -54,6 +53,14 @@ export function renderUserBubble(
     ctxHint.createSpan({ text: `${t("with context:")} ${ctxLabel}` });
   }
   row.createDiv({ cls: "opencode-bubble", text });
+
+  const actions = row.createDiv({ cls: "va-user-actions" });
+  const copyBtn = actions.createEl("button", {
+    cls: "opencode-icon-btn",
+    attr: { type: "button", title: t("Copy text"), "aria-label": t("Copy text") },
+  });
+  setIcon(copyBtn, "copy");
+  copyBtn.addEventListener("click", () => onCopy(text));
 }
 
 export function renderErrorBubble(
@@ -177,9 +184,12 @@ export class AssistantBubble {
       cls: "opencode-reasoning hidden",
     });
     const summary = this.reasoningEl.createEl("summary");
-    const brainIcon = summary.createSpan({ cls: "opencode-reasoning-icon" });
-    setIcon(brainIcon, "brain");
-    summary.createSpan({ text: this.t("Reasoning") });
+    const chevIcon = summary.createSpan({ cls: "opencode-reasoning-chev" });
+    setIcon(chevIcon, "chevron-right");
+    summary.createSpan({
+      text: this.t("Reasoning"),
+      cls: "opencode-reasoning-label",
+    });
     this.reasoningContent = this.reasoningEl.createDiv({
       cls: "opencode-reasoning-content",
     });
@@ -203,7 +213,13 @@ export class AssistantBubble {
     this.activityBarEl = this.row.createDiv({
       cls: "opencode-activity-bar hidden",
     });
-    this.activityBarEl.createSpan({ cls: "opencode-activity-spinner" });
+    const barsEl = this.activityBarEl.createSpan({
+      cls: "va-conduit-bars",
+      attr: { "aria-hidden": "true" },
+    });
+    barsEl.createSpan();
+    barsEl.createSpan();
+    barsEl.createSpan();
     this.activityTextEl = this.activityBarEl.createSpan({
       cls: "opencode-activity-text",
     });
@@ -273,6 +289,7 @@ export class AssistantBubble {
     this.rawText = text;
     if (text.trim()) {
       this.contentEl.removeClass("hidden");
+      this.reasoningEl.removeClass("is-thinking");
     }
     if (text.length <= 30000) {
       this.scheduleRender();
@@ -336,6 +353,9 @@ export class AssistantBubble {
       return;
     }
     this.reasoningEl.removeClass("hidden");
+    if (!this.isFinalized && !this.rawText.trim()) {
+      this.reasoningEl.addClass("is-thinking");
+    }
     this.scheduleReasoningRender();
     this.onScrollRequest();
   }
@@ -454,6 +474,7 @@ export class AssistantBubble {
   finalize(): void {
     this.isFinalized = true;
     this.stopElapsedClock();
+    this.reasoningEl.removeClass("is-thinking");
     if (this.reasoningTimer !== null) {
       this.flushReasoningRender();
     }
@@ -517,9 +538,12 @@ export function renderHistoryAssistantRow(
   if (showThinking && rec.reasoning) {
     const det = row.createEl("details", { cls: "opencode-reasoning" });
     const summary = det.createEl("summary");
-    const brainIcon = summary.createSpan({ cls: "opencode-reasoning-icon" });
-    setIcon(brainIcon, "brain");
-    summary.createSpan({ text: t("Reasoning") });
+    const chevIcon = summary.createSpan({ cls: "opencode-reasoning-chev" });
+    setIcon(chevIcon, "chevron-right");
+    summary.createSpan({
+      text: t("Reasoning"),
+      cls: "opencode-reasoning-label",
+    });
     det.createDiv({
       cls: "opencode-reasoning-content",
       text: rec.reasoning,

@@ -13,6 +13,7 @@ import { formatToolAction, serializeStepDetails } from "../src/features/chat/ste
 import { formatQuestionAnswers } from "../src/features/chat/questionCard";
 import { AssistantBubble } from "../src/features/chat/messageBubble";
 import {
+  AGENT_ACCENT_COLORS,
   AGENT_ICON_IDS,
   AGENT_ICON_SVGS,
   CONDUIT_ICON_ID,
@@ -20,6 +21,12 @@ import {
   buildAgentSvgMarkup,
   buildConduitColorSvg,
 } from "../src/shared/agentIcons";
+import {
+  PLANETARY_VIEWBOX_H,
+  PLANETARY_VIEWBOX_W,
+  computePlanetaryLayout,
+  resolveAgentAccent,
+} from "../src/features/chat/welcomeHub";
 import { fuzzyMatchScore } from "../src/shared/suggestModals";
 import { createMockHost, makeMockEl } from "./helpers";
 
@@ -145,6 +152,10 @@ test("Official SVG agent icons are defined for all providers in original brand c
   assert.ok(cd1.includes(`fill="url(#${cdId1})"`));
   assert.ok(cd2.includes(`fill="url(#${cdId2})"`));
 
+  const cdAnim = buildConduitColorSvg({ animated: true });
+  assert.ok(cdAnim.includes('class="va-cd-pulse"'));
+  assert.ok(cdAnim.includes('class="va-cd-core"'));
+
   const agy1 = buildAgentSvgMarkup(AGENT_ICON_IDS.antigravity) || "";
   const agy2 = buildAgentSvgMarkup(AGENT_ICON_IDS.antigravity) || "";
   const id1 = agy1.match(/id="(va-agy-\d+-m)"/)?.[1];
@@ -152,6 +163,39 @@ test("Official SVG agent icons are defined for all providers in original brand c
   assert.ok(id1 && id2 && id1 !== id2, "Antigravity mask IDs should be unique per render");
   assert.ok(agy1.includes(`mask="url(#${id1})"`));
   assert.ok(agy2.includes(`mask="url(#${id2})"`));
+
+  const cdx1 = buildAgentSvgMarkup(AGENT_ICON_IDS.codex) || "";
+  const cdx2 = buildAgentSvgMarkup(AGENT_ICON_IDS.codex) || "";
+  const cdxId1 = cdx1.match(/id="(va-cdx-\d+-g)"/)?.[1];
+  const cdxId2 = cdx2.match(/id="(va-cdx-\d+-g)"/)?.[1];
+  assert.ok(cdxId1 && cdxId2 && cdxId1 !== cdxId2, "Codex gradient IDs should be unique per render");
+  assert.ok(cdx1.includes(`fill="url(#${cdxId1})"`));
+  assert.ok(cdx2.includes(`fill="url(#${cdxId2})"`));
+  assert.ok(cdx1.includes('fill="#FFFFFF"'));
+});
+
+test("computePlanetaryLayout places N harnesses around Conduit without overlap", () => {
+  for (const count of [1, 2, 5, 6, 8]) {
+    const layout = computePlanetaryLayout(count);
+    assert.equal(layout.nodes.length, count);
+    for (const n of layout.nodes) {
+      assert.ok(n.x > 25 && n.x < PLANETARY_VIEWBOX_W - 25, `x out of bounds for count=${count}`);
+      assert.ok(n.y > 15 && n.y < PLANETARY_VIEWBOX_H - 18, `y out of bounds for count=${count}`);
+      assert.ok(n.xPct > 0 && n.xPct < 100);
+      assert.ok(n.yPct > 0 && n.yPct < 100);
+    }
+    for (let i = 0; i < layout.nodes.length - 1; i++) {
+      const a = layout.nodes[i];
+      const b = layout.nodes[i + 1];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      assert.ok(
+        dist > layout.nodePxApprox + 10,
+        `nodes ${i} and ${i + 1} overlap for count=${count}: dist=${dist.toFixed(1)}`
+      );
+    }
+  }
+  assert.equal(resolveAgentAccent("codex"), AGENT_ACCENT_COLORS.codex);
+  assert.equal(resolveAgentAccent("future-harness"), "var(--interactive-accent)");
 });
 
 test("fuzzyMatchScore ranks exact/prefix matches above fuzzy matches and rejects misses", () => {
